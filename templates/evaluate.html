@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Evaluate Answer</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        h1 { color: #333; margin-bottom: 30px; text-align: center; }
+        textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 5px; font-size: 16px; min-height: 120px; }
+        button { width: 100%; padding: 12px; background: #007bff; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        .result { background: #f8f9fa; padding: 20px; border-radius: 5px; margin-top: 20px; white-space: pre-wrap; }
+        .back-link { display: block; margin-top: 20px; text-align: center; color: #007bff; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <h1>Evaluate Answer</h1>
+    <form method="POST">
+        <textarea name="answer" placeholder="Enter answer to evaluate" required></textarea>
+        <button type="submit">Evaluate Answer</button>
+    </form>
+    
+    {% if result %}
+    <div class="result">{{ result }}</div>
+    {% endif %}
+    
+    <a href="/" class="back-link">← Back</a>
+</body>
+</html>

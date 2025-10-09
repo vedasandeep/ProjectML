@@ -1,70 +1,67 @@
 import os
-from flask import Flask,render_template, request 
+from flask import Flask, render_template, request
 from markupsafe import Markup
-from groq import Groq
-from langchain.chains import ConversationChain 
-from langchain.chains.conversation.memory import ConversationBufferMemory
-from langchain.groq import ChatGroq # type: ignore
-from langchain.prompts import PromptTemplate
-from dotenv import load_dotenv # type: ignore
-load_dotenv()
 
 app = Flask(__name__)
 
-key = os.getenv("GROQ_API_KEY")
-chat_groq = ChatGroq(api_key=key, model = 'llama-3.3-70b-versatile')
-
-memory = ConversationBufferMemory(k=5)
-conversation = ConversationChain(
-    llm=chat_groq,
-    memory=memory
-)
+# Simple function to run LLM
+def run_llm_prompt(prompt_text):
+    try:
+        from dotenv import load_dotenv
+        load_dotenv()
+        
+        from groq import Groq
+        
+        key = os.getenv("GROQ_API_KEY")
+        client = Groq(api_key=key)
+        
+        chat_completion = client.chat.completions.create(
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt_text,
+                }
+            ],
+            model="llama-3.1-8b-instant",
+        )
+        
+        return chat_completion.choices[0].message.content
+    except Exception as e:
+        return f"Error: {str(e)}"
 
 @app.route('/')
 def index():
     return render_template('index.html')
 
-def home():
-    return render_template('index.html')
-@app.route('/generate',methods=['GET','POST'])
+@app.route('/generate', methods=['GET', 'POST'])
 def generate():
-    assignment = ""
-    if request.method == 'POST':
-        topic = request.form.get('topic')
-        prompt = PromptTemplate(
-            input_variables=["topic"],
-            template="Generate a short 3 question assignment on the topic: {topic}"
-        )
-        raw_assignment = conversation.run(prompt.format(topic=topic))
-        assignment = Markup(raw_assignment.replace("\n", "<br>"))
-    return render_template('index.html', assignment=assignment)
+    if request.method == 'GET':
+        return render_template('generate.html')
+    
+    topic = request.form.get('topic')
+    prompt_text = f"Generate 3 simple, direct questions about {topic}. Each question should be one sentence and easy to understand. No code blocks, no formatting, just plain questions. Example format:\n1. What is...?\n2. How does...?\n3. Why is...?"
+    assignment = run_llm_prompt(prompt_text)
+    return render_template('generate.html', assignment=assignment)
 
-@app.route('/evaluate',methods=['GET','POST'])
+@app.route('/evaluate', methods=['GET', 'POST'])
 def evaluate():
-    result = {}
-    if request.method == 'POST':
-        answer = request.form.get('answer')
-        evaluation_prompt = PromptTemplate(
-            input_variables=["answer"],
-            template=""" 
-            You are an expert teacher. Evaluate the following student answer for correctness, completeness, and clarity. Provide a score out of 10 and a brief explanation for the score.
-            Student Answer: {answer}
-            Provide your evaluation in the following format:
-            1. Score: <score out of 10>
-            2. Provide a very short constructive feedback on how to improve the answer.
-            3. Predict whether the answer is AI-generated or human-written and justify your prediction.
-            Be very strict in while veryfing the AI-generated or human-written part.{{
-                "feedback": "...",
-                "scpre": "...",
-                "ai_generated": "Yes/No"
-            }}
+    if request.method == 'GET':
+        return render_template('evaluate.html')
+        
+    answer = request.form.get('answer')
+    prompt_text = f"""You are an expert teacher. Evaluate the following student answer for correctness, completeness, and clarity. 
+Provide a score out of 10 and brief feedback.
+Also predict whether the answer is AI-generated or human-written and justify your prediction.
 
+Student Answer: {answer}
 
-
-            """
-        )
-        result = Markup(raw_result.replace("\n", "<br>"))
-    return render_template('index.html', result=result)
+Provide your evaluation in this format:
+Score: X/10
+Feedback: [your feedback]  
+AI-generated: Yes/No - [justification]"""
+    
+    result = run_llm_prompt(prompt_text)
+    return render_template('evaluate.html', result=result)
 
 if __name__ == '__main__':
     app.run(debug=True)
